@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的读书笔记</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#22201d; --muted:#7a746c;
+    --line:#e6e1d8; --accent:#2f5d50; --accent-soft:#eaf1ee;
+    --danger:#b4392f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:15px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  header{padding:36px 24px 18px; max-width:1080px; margin:0 auto}
+  h1{margin:0; font-size:26px; letter-spacing:.5px}
+  .sub{margin:6px 0 0; color:var(--muted); font-size:13px}
+  main{max-width:1080px; margin:0 auto; padding:0 24px 64px}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:22px 24px; margin-bottom:18px;
+  }
+  .card h2{margin:0 0 16px; font-size:15px; font-weight:600; color:var(--muted); letter-spacing:1px}
+  form{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  .full{grid-column:1/-1}
+  label{display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted)}
+  input,textarea,select{
+    font:inherit; color:var(--ink); background:var(--bg);
+    border:1px solid var(--line); border-radius:7px; padding:9px 11px; outline:none;
+  }
+  input:focus,textarea:focus,select:focus{border-color:var(--accent); background:#fff}
+  textarea{resize:vertical; min-height:74px}
+  button{
+    font:inherit; cursor:pointer; border-radius:7px; padding:9px 16px;
+    border:1px solid transparent; background:var(--accent); color:#fff;
+  }
+  button:hover{filter:brightness(1.08)}
+  button.ghost{background:#fff; color:var(--ink); border-color:var(--line)}
+  button.mini{padding:4px 10px; font-size:13px; background:var(--accent-soft); color:var(--accent); border-color:transparent}
+  button.del{background:#fdeeec; color:var(--danger)}
+  .actions{display:flex; align-items:center; gap:12px}
+  .actions .hint{color:var(--muted); font-size:12px}
+  .toolbar{display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap}
+  .toolbar input{flex:1; min-width:180px}
+  #count{margin-left:auto; color:var(--muted); font-size:13px}
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  th,td{text-align:left; padding:11px 10px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{color:var(--muted); font-weight:500; font-size:12px; letter-spacing:.5px; white-space:nowrap}
+  tbody tr:hover{background:#fbfaf7}
+  td.id{color:var(--muted); font-variant-numeric:tabular-nums; width:64px}
+  td.title{font-weight:600; max-width:200px}
+  td.content{color:#4b463f; max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  td.time{color:var(--muted); font-size:12.5px; white-space:nowrap; font-variant-numeric:tabular-nums}
+  td.ops{white-space:nowrap; width:1%}
+  td.ops button+button{margin-left:6px}
+  tr.editing{background:var(--accent-soft)}
+  tr.editing td{vertical-align:middle}
+  tr.editing input,tr.editing textarea{background:#fff; padding:6px 8px; font-size:13px}
+  tr.editing textarea{min-height:52px; width:100%}
+  .empty{text-align:center; color:var(--muted); padding:36px 0; font-size:14px}
+  @media (max-width:720px){
+    form{grid-template-columns:1fr}
+    td.content,th.content{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>我的读书笔记</h1>
+  <p class="sub">数据存在这台电脑的浏览器里，刷新、关掉再打开都还在。</p>
+</header>
+<main>
+  <section class="card">
+    <h2>新建笔记</h2>
+    <form id="createForm">
+      <label>笔记标题
+        <input id="f-title" required maxlength="60" placeholder="例：人类简史">
+      </label>
+      <label>创建人
+        <input id="f-author" required maxlength="20" placeholder="你的名字">
+      </label>
+      <label class="full">笔记内容
+        <textarea id="f-content" required placeholder="记下这一页让你停下来的句子"></textarea>
+      </label>
+      <div class="full actions">
+        <button type="submit">保存笔记</button>
+        <span class="hint">标题、内容、创建人必填</span>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>笔记列表</h2>
+    <div class="toolbar">
+      <input id="search" placeholder="输入关键词筛选…">
+      <select id="field">
+        <option value="all">全部字段</option>
+        <option value="title">笔记标题</option>
+        <option value="content">笔记内容</option>
+        <option value="author">创建人</option>
+      </select>
+      <span id="count"></span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th class="id">笔记ID</th>
+          <th>笔记标题</th>
+          <th class="content">笔记内容</th>
+          <th>创建人</th>
+          <th>创建时间</th>
+          <th>修改时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>还没有笔记，从上面写第一条吧。</div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const KEY = 'notes.v1';
+  const tbody = document.getElementById('tbody');
+  const emptyBox = document.getElementById('empty');
+  const countEl = document.getElementById('count');
+  const searchEl = document.getElementById('search');
+  const fieldEl = document.getElementById('field');
+  const form = document.getElementById('createForm');
+  let editingId = null;
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
+  }
+  function persist() { localStorage.setItem(KEY, JSON.stringify(notes)); }
+  function now() {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+           ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  function nextId() {
+    return notes.reduce((m, n) => Math.max(m, n.id), 0) + 1;
+  }
+  function cell(text, cls) {
+    const td = document.createElement('td');
+    if (cls) td.className = cls;
+    td.textContent = text;
+    return td;
+  }
+  function btn(text, cls, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = text;
+    if (cls) b.className = cls;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  let notes = load();
+
+  function visible() {
+    const q = searchEl.value.trim().toLowerCase();
+    const f = fieldEl.value;
+    if (!q) return notes;
+    return notes.filter(n => {
+      const fields = f === 'all' ? [n.title, n.content, n.author, String(n.id)] : [n[f]];
+      return fields.some(v => String(v).toLowerCase().includes(q));
+    });
+  }
+
+  function render() {
+    const rows = visible();
+    tbody.innerHTML = '';
+    emptyBox.hidden = rows.length > 0;
+    countEl.textContent = '共 ' + notes.length + ' 条' + (rows.length !== notes.length ? '，筛选出 ' + rows.length + ' 条' : '');
+
+    rows.forEach(n => {
+      const tr = document.createElement('tr');
+      if (n.id === editingId) tr.className = 'editing';
+
+      tr.appendChild(cell(n.id, 'id'));
+
+      if (n.id === editingId) {
+        const tdT = document.createElement('td');
+        const inT = document.createElement('input');
+        inT.value = n.title; inT.maxLength = 60; inT.dataset.edit = 'title';
+        tdT.appendChild(inT); tr.appendChild(tdT);
+
+        const tdC = document.createElement('td');
+        tdC.className = 'content';
+        const inC = document.createElement('textarea');
+        inC.value = n.content; inC.dataset.edit = 'content';
+        tdC.appendChild(inC); tr.appendChild(tdC);
+      } else {
+        tr.appendChild(cell(n.title, 'title'));
+        tr.appendChild(cell(n.content, 'content'));
+      }
+
+      tr.appendChild(cell(n.author));
+      tr.appendChild(cell(n.createdAt, 'time'));
+      tr.appendChild(cell(n.updatedAt, 'time'));
+
+      const ops = document.createElement('td');
+      ops.className = 'ops';
+      if (n.id === editingId) {
+        ops.appendChild(btn('保存', 'mini', () => saveRow(n.id, tr)));
+        ops.appendChild(btn('取消', 'mini', () => { editingId = null; render(); }));
+      } else {
+        ops.appendChild(btn('编辑', 'mini', () => { editingId = n.id; render(); }));
+        ops.appendChild(btn('删除', 'mini del', () => removeRow(n)));
+      }
+      tr.appendChild(ops);
+      tbody.appendChild(tr);
+    });
+
+    if (editingId !== null) {
+      const first = tbody.querySelector('[data-edit="title"]');
+      if (first) { first.focus(); first.select(); }
+    }
+  }
+
+  function saveRow(id, tr) {
+    const note = notes.find(n => n.id === id);
+    if (!note) return;
+    const title = tr.querySelector('[data-edit="title"]').value.trim();
+    const content = tr.querySelector('[data-edit="content"]').value.trim();
+    if (!title || !content) { alert('标题和内容不能为空'); return; }
+    note.title = title;
+    note.content = content;
+    note.updatedAt = now();
+    editingId = null;
+    persist();
+    render();
+  }
+
+  function removeRow(note) {
+    if (!confirm('删除《' + note.title + '》？删了就找不回来了。')) return;
+    notes = notes.filter(n => n.id !== note.id);
+    persist();
+    render();
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const title = document.getElementById('f-title').value.trim();
+    const content = document.getElementById('f-content').value.trim();
+    const author = document.getElementById('f-author').value.trim();
+    if (!title || !content || !author) return;
+    const stamp = now();
+    notes.unshift({ id: nextId(), title, content, author, createdAt: stamp, updatedAt: stamp });
+    persist();
+    form.reset();
+    document.getElementById('f-title').focus();
+    render();
+  });
+
+  searchEl.addEventListener('input', render);
+  fieldEl.addEventListener('change', render);
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && editingId !== null) { editingId = null; render(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
